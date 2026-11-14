@@ -10,7 +10,9 @@
       "version": "latest",
       "enableNonRootDocker": "true",
       "moby": "false"
-    }
+    },
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" },
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {}
   },
 
   // Kernel capabilities required by LLDB to debug Rust binaries inside Docker
@@ -70,13 +72,17 @@
         // Point Python to the virtual environment we create in postCreateCommand
         "python.defaultInterpreterPath": "${containerWorkspaceFolder}/.venv/bin/python"
       }
+    },
+    "jetbrains": {
+      "plugins": ["com.anthropic.code.plugin"]
     }
   },
 
   // Set environment variables inside the container
   "containerEnv": {
     "RUST_BACKTRACE": "1",
-    "RUST_LOG": "abacus=debug,info"
+    "RUST_LOG": "abacus=debug,info",
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
   },
 
   // Create a local Python virtual environment automatically the first time the container starts

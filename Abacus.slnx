@@ -1,8 +1,10 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Abacus.Ledger/Abacus.Ledger.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Abacus.Ledger.Tests/Abacus.Ledger.Tests.csproj" />
-  </Folder>
+    <Folder Name="/src/">
+        <Project Path="ABACUSInterfaces\ABACUSInterfaces.csproj" />
+        <Project Path="src/ABACUSModels/ABACUSModels.csproj" />
+        <Project Path="src\ABACUSLedger\ABACUSLedger.csproj" />
+    </Folder>
+    <Folder Name="/tests/">
+        <Project Path="tests\ABACUSLedger.Tests\ABACUSLedger.Tests.csproj" />
+    </Folder>
 </Solution>
