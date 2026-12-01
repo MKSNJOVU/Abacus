@@ -1,4 +1,5 @@
 using ABACUSInterfaces.Transaction_Interfaces;
+
 using ABACUSModels.Abacus_Enums;
 using ABACUSModels.Abacus_Records;
 
@@ -37,7 +38,10 @@ public class TransactionValidator : ITransactionValidator<JournalTransactions>
     {
         long balance = 0;
 
-        if (entries.Count == 0) return (balance, false);
+        if (entries.Count == 0)
+        {
+            return (balance, false);
+        }
 
         foreach (JournalEntry entry in entries)
         {
@@ -46,9 +50,11 @@ public class TransactionValidator : ITransactionValidator<JournalTransactions>
                 balance -= entry.Amount;
             }
             else
+            {
                 balance += entry.Amount;
+            }
         }
-            
+
         return (balance, balance == BalancedAmount);
     }
 

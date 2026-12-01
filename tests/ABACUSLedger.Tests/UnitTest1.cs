@@ -1,4 +1,4 @@
-﻿namespace ABACUSLedger.Tests;
+namespace ABACUSLedger.Tests;
 
 public class UnitTest1
 {
