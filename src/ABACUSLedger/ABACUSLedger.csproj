@@ -7,7 +7,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\ABACUSInterfaces\ABACUSInterfaces.csproj" />
+        <ProjectReference Include="..\ABACUSInterfaces\ABACUSInterfaces.csproj" />
     </ItemGroup>
 
 </Project>
