@@ -1,31 +1,30 @@
-# Abacus Ledger & Reconciliation Engine
+# Abacus: Ledger, Reconciliation and AI Assistant
 
-Abacus is a payment processing and accounting engine that models how a financial
-system keeps transaction state correct: from the moment a payment request arrives,
-through double-entry posting and period close, to daily reconciliation against
-external statements.
+Abacus is a double-entry payments ledger built around one question from accounting:
+not just "did the transaction go through?" but "can we prove the books are right?"
+It models how a financial system keeps money movements correct, from the moment a
+transaction is recorded, through balanced posting, to reconciliation against
+external statements. An AI assistant explains reconciliation breaks in plain language.
 
-The core engine is written in **Rust**, the reconciliation pipeline in **Python**,
-with **PostgreSQL** as the system of record and **Grafana** for observability.
+The core is written in **C# / .NET**, with **PostgreSQL** as the system of record.
 
-> **Status: active development.** Abacus is a work in progress and a learning
-> project. The roadmap below shows what is built and what is planned.
+> **Status: active development.** Abacus is a learning project. The engine was first
+> prototyped in Rust and is being rebuilt in C#. The roadmap below shows what is
+> built and what is planned.
 
 ---
 
 ## Why Abacus
 
-I came to software from accounting, where the question is never just "did the
-transaction go through?" but "can we prove the books are right?" Abacus applies
-accounting controls as engineering constraints:
+I came to software from accounting. Abacus applies accounting controls as
+engineering constraints:
 
-- A payment that is retried must never be recorded twice.
-- Every movement of money must balance (debits = credits).
+- A request that is retried must never be recorded twice.
+- Every movement of money must balance: debits equal credits.
 - History is never edited, only appended to.
-- A closed period stays closed.
-- Internal records are continuously checked against the outside world, and
-  discrepancies are detected, corrected, or escalated rather than discovered
-  at month end.
+- Internal records are checked against the outside world, and differences are
+  explained, corrected or escalated rather than discovered at month end.
+- An AI assistant can read and explain, but never change the books.
 
 ---
 
@@ -33,146 +32,126 @@ accounting controls as engineering constraints:
 
 | Area | Scope | Status |
 | :--- | :--- | :--- |
-| Core engine (Rust) | Payment state machine, double-entry journal, idempotency, PostgreSQL persistence, REST API | 🚧 In progress |
-| Controls (Rust) | Append-only audit trail, period close, Grafana metrics | ⏳ Planned |
-| Reconciliation (Python) | Statement ingestion, matching, break classification, auto-correction, reporting | ⏳ Planned |
-| Self-healing (Rust) | Detect missing/duplicate entries, auto-correct, escalate | 🚧 In progress |
-| Infrastructure | Docker Compose stack, Grafana dashboard | 🚧 In progress |
-| Testing | Unit tests for ledger invariants and idempotency | ⏳ Planned |
+| Schema | Accounts, transactions and entries in PostgreSQL; integer minor units; currency-safe foreign keys | ✅ First migration |
+| Ledger core (C#) | Transaction validation, balanced posting, append-only enforcement, derived balances | 🚧 In progress |
+| AI assistant (C#) | Agent on Microsoft Agent Framework that explains statement-to-ledger mismatches | 🚧 Phase 1 of 6 done |
+| CI | GitHub Actions: build and formatting checks | ✅ Running |
+| Testing | PostgreSQL integration tests and ledger invariant tests | 🚧 In progress |
+| Reconciliation (Python) | Statement ingestion, matching, break classification, bounded auto-correction | ⏳ Planned |
+| API and front end | ASP.NET Core API with idempotency keys; Angular client | ⏳ Planned |
+| Deployment | Azure Container Apps via GitHub Actions | ⏳ Planned |
+
+### AI assistant phases
+
+1. ✅ First agent: explains a mismatch between a statement line and a ledger entry (Claude)
+2. ⏳ Read-only tools over PostgreSQL through a read-only database role
+3. ⏳ Streaming answers over Server-Sent Events, with every answer in an audit table
+4. ⏳ Angular front end: list of breaks, streamed explanations
+5. ⏳ Azure deployment with keyless authentication
+6. ⏳ Evaluation set, token cost tracking and a demo
 
 ---
 
 ## Architecture
 
-Target architecture (components are being built incrementally; see roadmap):
+Target architecture (components are built incrementally; see the roadmap):
 
 ```mermaid
 flowchart LR
     subgraph Clients["Clients & External Systems"]
-        ClientApp["Client App / Merchant"]
-        ExternalBank["External Banks &<br/>Payment Gateways"]
+        ClientApp["Client App"]
+        ExternalBank["Bank & Gateway<br/>Statements"]
     end
 
-    subgraph Gateway["1. Ingress & API Gateway"]
-        Auth["Auth & Rate Limiter"]
-        APIRouter["API Router<br/>(REST / gRPC)"]
+    subgraph Core["Ledger Core (C# / .NET)"]
+        Validator["Transaction Validator"]
+        Journal["Double-Entry Journal<br/>(append-only)"]
     end
 
-    subgraph CoreEngine["2. Core Payment Engine (Rust)"]
-        Idempotency["Idempotency Filter<br/>(UUID Key Check)"]
-        StateMachine["Payment State Machine<br/>(Initiated → Processing → Settled / Failed)"]
-        DoubleEntry["Double-Entry Journal<br/>(Debit & Credit Engine)"]
-        AuditTrail["Audit Trail<br/>(Append-Only Event Log)"]
-        PeriodClose["Period Close Manager<br/>(Freeze Books & Retained Earnings)"]
+    subgraph Recon["Reconciliation (Python, planned)"]
+        Ingestion["Statement Ingestion"]
+        Matcher["Matcher<br/>(matches vs breaks)"]
     end
 
-    subgraph Recon["3. Reconciliation Pipeline (Python)"]
-        Ingestion["Statement Ingestion<br/>(Bank / Gateway CSVs & APIs)"]
-        Matcher["Matcher Engine<br/>(Auto-Match vs Breaks)"]
-        Escalation["Discrepancy Escalation<br/>& Recon Ledger"]
+    subgraph Assistant["AI Assistant (C# / .NET)"]
+        Agent["Reconciliation Agent<br/>(Microsoft Agent Framework)"]
+        Tools["Read-only Tools"]
     end
 
-    subgraph Infrastructure["4. Storage & Observability"]
-        Postgres[("PostgreSQL<br/>payments · accounts<br/>journal_entries · audit_logs")]
-        Grafana["Grafana<br/>(Throughput, P&L, Breaks)"]
+    subgraph Storage["Storage"]
+        Postgres[("PostgreSQL<br/>accounts · transactions · entries")]
     end
 
-    ClientApp -- POST /payments --> Auth
-    Auth --> APIRouter
-    APIRouter --> Idempotency
-    Idempotency -- New request --> StateMachine
-    Idempotency -. Duplicate key: cached response .-> ClientApp
-    StateMachine -- Valid transition --> DoubleEntry
-    DoubleEntry -- Log financial event --> AuditTrail
-    PeriodClose -- Close / reconcile period --> DoubleEntry
-    ExternalBank -. Daily settlement statements .-> Ingestion
+    ClientApp --> Validator
+    Validator -- Balanced transactions only --> Journal
+    Journal --> Postgres
+    ExternalBank -.-> Ingestion
     Ingestion --> Matcher
-    Matcher -- Query internal entries --> Postgres
-    Matcher -- Unmatched discrepancy --> Escalation
-    StateMachine -- Update state --> Postgres
-    DoubleEntry -- Write ledger entries --> Postgres
-    AuditTrail -- Write immutable logs --> Postgres
-    Postgres -. Telemetry .-> Grafana
+    Matcher -- Query ledger --> Postgres
+    Matcher -- Breaks --> Agent
+    Agent --> Tools
+    Tools -- Read-only role --> Postgres
 ```
 
 ---
 
 ## Design Principles
 
-### 1. Idempotency
-Every payment request carries a client-supplied UUID idempotency key. Before any
-processing, the engine checks whether that key has been seen:
+### 1. Double-entry, in integer minor units
+Every transaction is recorded as entries that sum to zero. Amounts are stored as
+whole cents in `bigint` columns: positive for debits, negative for credits. There
+is no floating-point money anywhere. A 10.00 cash sale:
 
-- **New key:** the request proceeds to the state machine.
-- **Known key:** the original response is returned and nothing is reprocessed.
+| Account | amount_minor | Meaning |
+| :--- | ---: | :--- |
+| Cash | 1000 | Debit 10.00 |
+| Sales revenue | -1000 | Credit 10.00 |
 
-In payments, duplicate requests (network retries, double clicks, replayed
-messages) must be accounted for and the ledger must be
-immune to them.
+Balances are derived from entries rather than stored and overwritten, so any
+balance can be traced back to the transactions that produced it.
 
-### 2. Payment State Machine
-A payment can only move through explicitly allowed transitions. Invalid
-transitions are rejected rather than silently applied.
+### 2. The database enforces the rules
+Controls live in the schema, not only in application code:
 
-```mermaid
-stateDiagram-v2
-    [*] --> Initiated
-    Initiated --> Processing
-    Processing --> Settled
-    Processing --> Failed
-    Settled --> [*]
-    Failed --> [*]
-```
+- `UNIQUE` idempotency keys, so a retried request can't create a second transaction
+- A composite foreign key on `(account_id, currency)`, so an entry can't be in a
+  different currency from its account
+- `CHECK` constraints on currency codes and non-zero amounts
+- Append-only enforcement and a balance check at commit (in progress)
 
-Ledger entries are only written on a valid transition, so the books always reflect
-a payment's true state.
+### 3. Append-only history
+Mistakes are corrected with reversing entries, never by editing or deleting
+rows. This keeps a complete, defensible record of what happened and when.
 
-### 3. Double-Entry Journal
-Every financial event is recorded as balanced journal entries: total debits equal
-total credits, always. For example, a 100.00 payment from a customer to a merchant:
+### 4. Reconciliation and breaks
+External statements are matched against ledger entries. Anything that doesn't
+match is a **break**, classified so it can be handled (missing internally, missing
+externally, amount mismatch, timing difference, duplicate). Well-understood breaks
+are corrected with auditable adjusting entries; anything ambiguous is escalated
+for human review.
 
-| Account | Debit | Credit |
-| :--- | ---: | ---: |
-| Customer balance | 100.00 | |
-| Merchant balance | | 100.00 |
-
-Balances are derived from journal entries rather than stored and overwritten, so
-any balance can be traced back to the events that produced it.
-
-### 4. Append-Only Audit Trail
-Financial events are logged immutably. Corrections are made with new reversing or
-adjusting entries, never by editing or deleting history. This gives a complete,
-defensible record of what happened and when.
-
-### 5. Period Close
-At period end, the books for that period are frozen and net income is rolled into
-retained earnings. Postings into a closed period are rejected, which mirrors the
-cutoff controls used in real month-end close.
-
-### 6. Reconciliation & Break Detection
-The Python pipeline ingests external settlement statements (bank and gateway CSVs
-or APIs) and matches them against internal journal entries. Anything that doesn't
-match is a **break**, classified so it can be handled appropriately (for example:
-missing internally, missing externally, amount mismatch, duplicate).
-
-### 7. Self-Healing
-Known, well-understood discrepancy types (such as missing or duplicate entries) are
-corrected automatically with auditable adjusting entries. Anything ambiguous is
-escalated for human review rather than guessed at.
+### 5. An AI assistant that explains, never edits
+The assistant reads through a read-only database role and explains why a
+statement line doesn't match the ledger, citing the fields involved. A person
+decides what to do. Every answer will be logged for audit.
 
 ---
 
 ## Repository Layout
 
 ```
-crates/
-  api/        HTTP API (Axum)
-  ledger/     State machine, double-entry journal, audit trail
-  healing/    Self-healing: detect, correct, escalate
-  adapter/    Integration boundary for external systems
-migrations/   PostgreSQL schema migrations
-scripts/      Development scripts
-docker/       Dockerfiles and Grafana dashboard provisioning
+src/
+  ABACUSModels/       Domain records (transactions, entries)
+  ABACUSInterfaces/   Contracts such as ITransactionValidator
+  ABACUSLedger/       Ledger engine: validation and posting
+  ABACUSAssistant/    AI reconciliation assistant (Microsoft Agent Framework)
+tests/                Automated tests
+migrations/           PostgreSQL schema migrations
+reconciliation/       Python reconciliation pipeline (planned)
+legacy/               Original Rust prototype of the engine
+docker/               Docker configuration
+scripts/              Development scripts
+Documentation/        Design notes
 ```
 
 ---
@@ -181,36 +160,35 @@ docker/       Dockerfiles and Grafana dashboard provisioning
 
 | Layer | Technology |
 | :--- | :--- |
-| Core engine | Rust · Tokio · Axum · SQLx |
-| Reconciliation | Python |
-| Database | PostgreSQL 16 |
-| Observability | Grafana |
-| Infrastructure | Docker Compose · GitHub Actions |
+| Ledger core and assistant | C# · .NET 10 |
+| AI | Microsoft Agent Framework · Claude (Anthropic) |
+| Database | PostgreSQL |
+| Reconciliation | Python (planned) |
+| CI | GitHub Actions · `dotnet format` |
+| Infrastructure | Docker Compose |
+| Prototype | Rust (see `legacy/`) |
 
 ---
 
 ## Getting Started
 
-**Prerequisites:** Docker, Rust (stable), Python 3.
+**Prerequisites:** .NET 10 SDK, PostgreSQL 16 or later, and an Anthropic API key
+for the assistant.
 
 ```bash
-# Start PostgreSQL, the API, and Grafana
-docker compose up -d
+# 1. Create the database and apply the schema
+createdb abacus
+psql -d abacus -f migrations/001_init.sql
 
-# Or build and run the Rust API locally
-make build-rust
-make run-api
+# 2. Store the API key with .NET user secrets (never in the repo)
+dotnet user-secrets set "Anthropic:ApiKey" "<your-key>" --project src/ABACUSAssistant
+
+# 3. Run the assistant
+dotnet run --project src/ABACUSAssistant
+
+# 4. Build and test everything
+dotnet build Abacus.slnx
+dotnet test Abacus.slnx
 ```
 
-| Service | Address |
-| :--- | :--- |
-| API | http://localhost:8080 |
-| PostgreSQL | localhost:5433 (db: `abacus`) |
-| Grafana | http://localhost:3001 |
-
-> Credentials in `docker-compose.yml` are for local development only.
-
-```bash
-# Stop everything
-docker compose down
-```
+> API keys are read from user secrets in development and are never committed.
