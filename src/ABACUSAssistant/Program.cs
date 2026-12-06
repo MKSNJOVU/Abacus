@@ -202,6 +202,6 @@ static IChatClient CreateOpenAiCompatibleChatClient(string endpoint, string apiK
 
 #endregion
 
-record StatementLine(string Date, string Description, decimal Amount, string? Reference);
-record LedgerEntry(string Date, string Account, decimal Amount, string? Reference);
-record Break(string Kind, IReadOnlyList<StatementLine> Lines, LedgerEntry? Entry);
+internal record StatementLine(string Date, string Description, decimal Amount, string? Reference);
+internal record LedgerEntry(string Date, string Account, decimal Amount, string? Reference);
+internal record Break(string Kind, IReadOnlyList<StatementLine> Lines, LedgerEntry? Entry);
