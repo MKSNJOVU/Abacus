@@ -1,9 +1,9 @@
-using Anthropic;
-using OpenAI;
 using System.ClientModel;
+using Anthropic;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
+using OpenAI;
 
 // Initialize the console app
 IConfigurationRoot config = new ConfigurationBuilder()
@@ -11,7 +11,7 @@ IConfigurationRoot config = new ConfigurationBuilder()
     .AddCommandLine(args)
     .Build();
 
-string? provider = config["Llm:Provider"]?? "Claude";
+string? provider = config["Llm:Provider"] ?? "Claude";
 
 #region Model and Instruction Constants
 const string ClaudeModel = "claude-haiku-4-5";
@@ -36,7 +36,8 @@ if (string.IsNullOrWhiteSpace(provider))
 }
 
 AIAgent agent = provider switch
-{"Claude" => new AnthropicClient { ApiKey = apiKey }.AsAIAgent(
+{
+    "Claude" => new AnthropicClient { ApiKey = apiKey }.AsAIAgent(
         model: config["Anthropic:Model"] ?? ClaudeModel,
         name: AgentName,
         instructions: Instructions),
