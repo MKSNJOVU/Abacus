@@ -34,7 +34,7 @@ The core is written in **C# / .NET**, with **PostgreSQL** as the system of recor
 
 ## Why Abacus
 
-I came to software from accounting. Abacus applies accounting controls as engineering
+I am bridging my accounting knowledge with software. Abacus applies accounting controls as engineering
 constraints:
 
 - A request that is retried must never be recorded twice.
