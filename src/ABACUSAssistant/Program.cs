@@ -15,6 +15,7 @@ IConfigurationRoot config = new ConfigurationBuilder()
     .Build();
 
 string provider = config["Llm:Provider"] ?? "Claude";
+string connectionString = config.GetConnectionString("AbacusAssistant");
 
 const string ClaudeModel = "claude-haiku-4-5";
 const string GeminiModel = "gemini-3.8-flash";
