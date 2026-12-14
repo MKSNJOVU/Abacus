@@ -1,5 +1,6 @@
 <Solution>
     <Folder Name="/src/">
+        <Project Path="src/ABACUSInfrastructure/ABACUSInfrastructure.csproj" />
         <Project Path="src/ABACUSInterfaces/ABACUSInterfaces.csproj" />
         <Project Path="src/ABACUSAssistant/ABACUSAssistant.csproj" />
         <Project Path="src/ABACUSModels/ABACUSModels.csproj" />
