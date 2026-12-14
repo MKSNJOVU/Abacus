@@ -1,4 +1,4 @@
-﻿using ABACUSModels.Abacus_Records;
+using ABACUSModels.Abacus_Records;
 using Bogus;
 
 namespace ABACUSInfrastructure;
@@ -7,7 +7,7 @@ public class AbacusDataGenerator
 {
     #region StatementLine Fake Data
 
-    private static readonly Faker<StatementLine> StatementLineFaker = new Faker<StatementLine>().UseSeed(42)
+    private static readonly Faker<StatementLine> _statementLineFaker = new Faker<StatementLine>().UseSeed(42)
         .RuleFor(s => s.AmountMinor, line => line.Random.Long(100, 500_000))
         .RuleFor(s => s.TransactionId, line => line.Random.Uuid().ToString()).RuleFor(s => s.Currency, line => line.Finance.Currency().Code)
         .RuleFor(s => s.Description, line => line.Lorem.Sentence(3)).RuleFor(s => s.BookingDate,
@@ -17,7 +17,7 @@ public class AbacusDataGenerator
 
     #region BankStatement Fake Data
 
-    private static readonly Faker<BankStatementData> BankStatementFaker = new Faker<BankStatementData>().UseSeed(42)
+    private static readonly Faker<BankStatementData> _bankStatementFaker = new Faker<BankStatementData>().UseSeed(42)
         .RuleFor(s => s.Balance, line => line.Random.Long(100, 500_000_000))
         .RuleFor(s => s.Debit, line => line.Random.Long(100, 500_000_000))
         .RuleFor(s => s.Credit, line => line.Random.Long(100, 500_000_000)).RuleFor(s => s.AccountNumber, line => line.Finance.Account())

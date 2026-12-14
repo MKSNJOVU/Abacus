@@ -4,11 +4,11 @@ public record BankStatementData
 {
     public required string? VendorName { get; init; }
     public required string? AccountNumber { get; init; }
-    public  long Balance { get; init; }
+    public long Balance { get; init; }
     public required long Debit { get; init; }
     public required long Credit { get; init; }
     public required string TransactionType { get; init; }
-    public  DateTime TransactionDate { get; init; }
+    public DateTime TransactionDate { get; init; }
 }
 
 public sealed record StatementLine
