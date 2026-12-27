@@ -124,10 +124,10 @@ Every transaction is recorded as entries that sum to zero. Amounts are stored as
 cents in `bigint` columns: positive for debits, negative for credits. There is no
 floating-point money anywhere. A 10.00 cash sale:
 
-| Account       | amount_minor | Meaning      |
-|:--------------|-------------:|:-------------|
-| Cash          |         1000 | Debit 10.00  |
-| Sales revenue |        -1000 | Credit 10.00 |
+| Account       | amount | Meaning      |
+|:--------------|-------:|:-------------|
+| Cash          |   1000 | Debit 10.00  |
+| Sales revenue |  -1000 | Credit 10.00 |
 
 Balances are derived from entries rather than stored and overwritten, so any balance
 can be traced back to the transactions that produced it.

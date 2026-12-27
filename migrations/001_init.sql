@@ -9,7 +9,8 @@ id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 name TEXT NOT NULL,
 account_type_id INT NOT NULL REFERENCES account_type(id),
 currency CHAR(3) NOT NULL CONSTRAINT chk_currency CHECK (currency ~ '^[A-Z]{3}$'),
-CONSTRAINT unq_account_currency UNIQUE(id, currency)
+CONSTRAINT unq_account_currency UNIQUE(id, currency),
+CONSTRAINT unq_account_name UNIQUE(name, currency)
     );
 
 CREATE TABLE IF NOT EXISTS transactions (
@@ -29,5 +30,7 @@ CONSTRAINT fk_account_currency
     FOREIGN KEY (account_id, currency) REFERENCES accounts(id, currency)
     );
 
-INSERT INTO account_type (name) VALUES ('Asset'), ('Liability'), ('Equity'), ('Revenue'), ('Expense')
+INSERT INTO account_type (name) VALUES ('Asset'), ('Liability'), ('Equity'), ('Revenue'), ('Expense');
+INSERT INTO accounts (name, account_type_id, currency) VALUES ('Checking', (SELECT id FROM account_type WHERE name = 'Asset'), 'USD');
+INSERT INTO accounts (name, account_type_id, currency) VALUES ('Sales Revenue', (SELECT id FROM account_type WHERE name = 'Revenue'), 'USD');
 

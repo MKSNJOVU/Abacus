@@ -14,19 +14,13 @@ Roadmap details live in `AGENTS.md`. Only the current feature (`L1`) and the nex
 
 ## Now: L1 Schema leftovers (target Jan 8)
 
-- [ ] **L1.1 Rename `entries.amount` to `amount_minor` in `001_init.sql`**
-  - Learn: PostgreSQL column definitions, `CHECK` constraints, and running numbered migrations in order
-  - Files: `migrations/001_init.sql`, `README.md`, `.github/workflows/ci.yml`
-  - Done when: `001_init.sql` defines `amount_minor BIGINT NOT NULL` (rejecting `0`), runs cleanly with `psql -v ON_ERROR_STOP=1`, later schema changes go in new numbered files, and the README and CI run every migration in order
-  - Think about: once a migration has already run against real data, why do later changes go in new numbered files instead of editing `001_init.sql`?
-
-- [ ] **L1.2 Seed a few starter accounts and verify schema constraints in PostgreSQL**
-  - Learn: idempotent seed inserts in a new numbered migration and verifying foreign-key and check constraints directly in `psql`
-  - Files: `migrations/`
-  - Done when: starter USD accounts (such as Cash and Sales Revenue) are seeded via a new numbered migration, a valid entry using `amount_minor` inserts cleanly, and PostgreSQL rejects an entry whose currency does not match its account
+- [ ] **L1.1 Seed a few starter accounts and run numbered migrations in order**
+  - Learn: idempotent seed inserts in a new numbered migration, ordered migration execution, and verifying schema constraints directly in `psql`
+  - Files: `migrations/`, `README.md`, `.github/workflows/ci.yml`
+  - Done when: starter USD accounts (such as Cash and Sales Revenue) are seeded via a new numbered migration, the README and CI run every numbered migration in order with `psql -v ON_ERROR_STOP=1`, a valid entry using `amount` inserts cleanly, and PostgreSQL rejects an entry whose currency does not match its account
   - Think about: how can you seed starter accounts without hard-coding `account_type_id` numbers like `1` or `4`?
 
-- [ ] **L1.3 Add an append-only trigger on `transactions` and `entries`**
+- [ ] **L1.2 Add an append-only trigger on `transactions` and `entries`**
   - Learn: PostgreSQL `PL/pgSQL` trigger functions and `BEFORE UPDATE OR DELETE` triggers
   - Files: `migrations/`
   - Done when: running `UPDATE` or `DELETE` on any row in `transactions` or `entries` in `psql` is refused with an error and leaves the row untouched
@@ -37,7 +31,7 @@ Roadmap details live in `AGENTS.md`. Only the current feature (`L1`) and the nex
 - [ ] **L2.1 Align the entry record with `entries` and signed-money rules**
   - Learn: encoding invariants in C# `record` types (`long` minor units, signed amounts without a debit/credit side)
   - Files: `src/ABACUSModels/`, `src/ABACUSInterfaces/`, `src/ABACUSLedger/`, `src/ABACUSInfrastructure/`
-  - Done when: the entry record uses signed `long` `AmountMinor` (positive = debit, negative = credit) with `AccountSide` removed, `long` `AccountId`, and a 3-letter `Currency`, and `dotnet build Abacus.slnx` passes
+  - Done when: the entry record uses signed `long` `Amount` (in minor units: positive = debit, negative = credit) with `AccountSide` removed, `long` `AccountId`, and a 3-letter `Currency`, and `dotnet build Abacus.slnx` passes
   - Think about: what class of bugs becomes impossible when debits and credits share one signed `long` instead of storing a separate debit/credit side?
 
 - [ ] **L2.2 Align the transaction record with `transactions`**
@@ -55,7 +49,7 @@ Roadmap details live in `AGENTS.md`. Only the current feature (`L1`) and the nex
 - [ ] **L2.4 Post a transaction and its entries in one database transaction**
   - Learn: `NpgsqlConnection`, `NpgsqlTransaction`, parameterized SQL, and commit/rollback
   - Files: `src/ABACUSLedger/`, `src/ABACUSInterfaces/` (requires adding `Npgsql` — confirm before installing)
-  - Done when: posting a 10.00 cash sale inserts one row into `transactions` and two rows into `entries` (`amount_minor`) in a single database transaction, and any error rolls back both tables
+  - Done when: posting a 10.00 cash sale inserts one row into `transactions` and two rows into `entries` (`amount`) in a single database transaction, and any error rolls back both tables
   - Think about: what happens if inserting into `transactions` succeeds and inserting the second entry fails without an explicit database transaction?
 
 - [ ] **L2.5 Enforce balanced transactions in PostgreSQL at commit**
