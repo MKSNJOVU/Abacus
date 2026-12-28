@@ -51,17 +51,7 @@ public class TransactionValidator : ITransactionValidator<JournalTransactions>
             return (balance, false);
         }
 
-        foreach (JournalEntry entry in entries)
-        {
-            if (entry.Amount < 0)
-            {
-                balance -= entry.Amount;
-            }
-            else
-            {
-                balance += entry.Amount;
-            }
-        }
+        balance = entries.Sum(entry => entry.Amount);
 
         return (balance, balance == BalancedAmount);
     }

@@ -111,6 +111,10 @@ resharper_csharp_blank_lines_around_single_line_property = 0
 resharper_csharp_for_built_in_types = use_explicit_type
 resharper_csharp_for_simple_types = use_explicit_type
 resharper_csharp_for_other_types = use_explicit_type
+resharper_suggest_var_or_type_built_in_types_highlighting = warning
+resharper_suggest_var_or_type_simple_types_highlighting = warning
+resharper_suggest_var_or_type_elsewhere_highlighting = warning
+dotnet_diagnostic.IDE0008.severity = warning
 
 #### Naming ####
 dotnet_naming_rule.interfaces_start_with_i.severity = warning

@@ -8,6 +8,8 @@
 
   <ItemGroup>
     <PackageReference Include="Bogus" Version="35.6.5"/>
+    <PackageReference Include="Dapper" Version="2.1.100"/>
+    <PackageReference Include="Npgsql" Version="11.0.0"/>
   </ItemGroup>
 
   <ItemGroup>

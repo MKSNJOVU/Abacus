@@ -1,0 +1,19 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\ABACUSLedger\ABACUSLedger.csproj"/>
+    <ProjectReference Include="..\ABACUSInfrastructure\ABACUSInfrastructure.csproj"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="11.0.0"/>
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>31d2462c-2b01-4e18-a6b4-38e4251d7829</UserSecretsId>
+  </PropertyGroup>
+
+</Project>
