@@ -34,7 +34,7 @@ public class TransactionValidator : ITransactionValidator<JournalTransactions>
                 transactionCheck.Amount);
         }
 
-        long transactionId = 1235469; // [TO DO]: connect to the db to get the transaction Id on creation.
+        long transactionId = 1235469; // [TO DO]: connect to the db to get the transaction id on creation.
 
         return new JournalTransactions(Transactions: entries,
             IdempotencyKey: Guid.CreateVersion7().ToString(),
