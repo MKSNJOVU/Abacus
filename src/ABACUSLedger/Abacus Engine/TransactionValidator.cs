@@ -34,7 +34,12 @@ public class TransactionValidator : ITransactionValidator<JournalTransactions>
                 transactionCheck.Amount);
         }
 
-        return new JournalTransactions(entries, Guid.NewGuid().ToString());
+        long transactionId = 1235469; // [TO DO]: connect to the db to get the transaction Id on creation.
+
+        return new JournalTransactions(Transactions: entries,
+            IdempotencyKey: Guid.CreateVersion7().ToString(),
+            TransactionId: transactionId,
+            Description: string.Empty);
     }
 
     private (long Amount, bool IsBalanced) IsBalancedTransaction(IReadOnlyList<JournalEntry> entries)
