@@ -1,5 +1,4 @@
 using ABACUSInterfaces.Transaction_Interfaces;
-
 using ABACUSModels.Abacus_Enums;
 using ABACUSModels.Abacus_Records;
 
@@ -14,13 +13,16 @@ public class TransactionValidator : ITransactionValidator<JournalTransactions>
     #endregion
 
     #region Methods
+
     public Task<JournalTransactionResult<JournalTransactions>> PostJournalEntryAsync(IReadOnlyList<JournalEntry> entries)
     {
         return Task.FromResult(ValidateEntries(entries));
     }
+
     #endregion
 
     #region Private Helpers
+
     private JournalTransactionResult<JournalTransactions> ValidateEntries(IReadOnlyList<JournalEntry> entries)
     {
         (long Amount, bool IsBalanced) transactionCheck = IsBalancedTransaction(entries);
@@ -31,6 +33,7 @@ public class TransactionValidator : ITransactionValidator<JournalTransactions>
                 JournalErrors.TransactionImbalance,
                 transactionCheck.Amount);
         }
+
         return new JournalTransactions(entries, Guid.NewGuid().ToString());
     }
 
@@ -45,7 +48,7 @@ public class TransactionValidator : ITransactionValidator<JournalTransactions>
 
         foreach (JournalEntry entry in entries)
         {
-            if (entry.Side == AccountSide.Credit)
+            if (entry.Amount < 0)
             {
                 balance -= entry.Amount;
             }

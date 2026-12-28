@@ -213,9 +213,11 @@ Documentation/        Design notes
 Google AI Studio, or both.
 
 ```bash
-# 1. Create the database and apply the schema
+# 1. Create the database and apply numbered migrations in order
 createdb abacus
-psql -d abacus -f migrations/001_init.sql
+for f in migrations/[0-9]*.sql; do
+  psql -d abacus -v ON_ERROR_STOP=1 -f "$f"
+done
 
 # 2. Store API keys with .NET user secrets (never in the repo)
 dotnet user-secrets set "Anthropic:ApiKey" "<your-key>" --project src/ABACUSAssistant
