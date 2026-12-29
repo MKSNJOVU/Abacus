@@ -2,7 +2,14 @@ using ABACUSModels.Abacus_Enums;
 
 namespace ABACUSModels.Abacus_Records;
 
-public record JournalTransactions(IReadOnlyList<JournalEntry> Transactions, long TransactionId, string? Description, string IdempotencyKey);
+public record PostedJournalTransaction(
+    IReadOnlyList<JournalEntry> Entries,
+    long TransactionId,
+    string? Description,
+    string IdempotencyKey,
+    DateTimeOffset CreatedAt);
+
+public record JournalTransactionRequest(IReadOnlyList<JournalEntry> Entries, string? Description, string IdempotencyKey);
 
 public record JournalEntry(long AccountId, long Amount, string Currency);
 

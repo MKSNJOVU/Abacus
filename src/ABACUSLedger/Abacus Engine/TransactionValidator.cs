@@ -4,7 +4,7 @@ using ABACUSModels.Abacus_Records;
 
 namespace ABACUSLedger.Abacus_Engine;
 
-public class TransactionValidator : ITransactionValidator<JournalTransactions>
+public class TransactionValidator : ITransactionValidator<PostedJournalTransaction>
 {
     #region Constants
 
@@ -14,7 +14,7 @@ public class TransactionValidator : ITransactionValidator<JournalTransactions>
 
     #region Methods
 
-    public Task<JournalTransactionResult<JournalTransactions>> PostJournalEntryAsync(IReadOnlyList<JournalEntry> entries)
+    public Task<JournalTransactionResult<PostedJournalTransaction>> PostJournalEntryAsync(IReadOnlyList<JournalEntry> entries)
     {
         return Task.FromResult(ValidateEntries(entries));
     }
@@ -23,7 +23,7 @@ public class TransactionValidator : ITransactionValidator<JournalTransactions>
 
     #region Private Helpers
 
-    private JournalTransactionResult<JournalTransactions> ValidateEntries(IReadOnlyList<JournalEntry> entries)
+    private JournalTransactionResult<PostedJournalTransaction> ValidateEntries(IReadOnlyList<JournalEntry> entries)
     {
         (long Amount, bool IsBalanced) transactionCheck = IsBalancedTransaction(entries);
 
@@ -36,7 +36,7 @@ public class TransactionValidator : ITransactionValidator<JournalTransactions>
 
         long transactionId = 1235469; // [TO DO]: connect to the db to get the transaction id on creation.
 
-        return new JournalTransactions(Transactions: entries,
+        return new PostedJournalTransaction(Entries: entries,
             IdempotencyKey: Guid.CreateVersion7().ToString(),
             TransactionId: transactionId,
             Description: string.Empty);

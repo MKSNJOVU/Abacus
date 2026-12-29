@@ -8,14 +8,9 @@ Roadmap details live in `AGENTS.md`. Only the current feature (`L2`) and the nex
 - [x] **H2 Move the three old UUID migrations to `legacy/`**
 - [x] **L1.1 Seed starter accounts and run numbered migrations in order**
 - [x] **L1.2 Add an append-only trigger on `transactions` and `entries`**
+- [x] **L2.1 Align the entry record with `entries` and signed-money rules**
 
 ## Now: L2 Post a transaction (target Jan 20)
-
-- [ ] **L2.1 Align the entry record with `entries` and signed-money rules**
-  - Learn: encoding invariants in C# `record` types (`long` minor units, signed amounts without a debit/credit side)
-  - Files: `src/ABACUSModels/`, `src/ABACUSInterfaces/`, `src/ABACUSLedger/`, `src/ABACUSInfrastructure/`
-  - Done when: the entry record uses signed `long` `Amount` (in minor units: positive = debit, negative = credit) with `AccountSide` removed, `long` `AccountId`, and a 3-letter `Currency`, and `dotnet build Abacus.slnx` passes
-  - Think about: what class of bugs becomes impossible when debits and credits share one signed `long` instead of storing a separate debit/credit side?
 
 - [ ] **L2.2 Align the transaction record with `transactions`**
   - Learn: modelling a transaction header and its entries as immutable C# `record` types matching the database schema
