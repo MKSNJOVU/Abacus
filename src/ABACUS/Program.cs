@@ -1,10 +1,11 @@
+using ABACUSInfrastructure.Database;
 using Npgsql;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 string connectionString = builder.Configuration.GetConnectionString("Abacus")
                           ?? throw new InvalidOperationException("Connection string 'Abacus' is not configured.");
 
-builder.Services.AddNpgsqlDataSource(connectionString);
+builder.Services.AddAbacusDatabase(connectionString);
 
 WebApplication app = builder.Build();
 
