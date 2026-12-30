@@ -9,14 +9,9 @@ Roadmap details live in `AGENTS.md`. Only the current feature (`L2`) and the nex
 - [x] **L1.1 Seed starter accounts and run numbered migrations in order**
 - [x] **L1.2 Add an append-only trigger on `transactions` and `entries`**
 - [x] **L2.1 Align the entry record with `entries` and signed-money rules**
+- [x] **L2.2 Align the transaction record with `transactions`**
 
 ## Now: L2 Post a transaction (target Jan 20)
-
-- [ ] **L2.2 Align the transaction record with `transactions`**
-  - Learn: modelling a transaction header and its entries as immutable C# `record` types matching the database schema
-  - Files: `src/ABACUSModels/`, `src/ABACUSInterfaces/`, `src/ABACUSLedger/`, `src/ABACUSInfrastructure/`
-  - Done when: the transaction record carries an `IdempotencyKey`, an optional `Description`, and its entries (matching `transactions` in `001_init.sql`), and `dotnet build Abacus.slnx` passes
-  - Think about: why should the transaction ID come from PostgreSQL rather than being generated as a `Guid` string in C#?
 
 - [ ] **L2.3 Update `TransactionValidator` to enforce all transaction rules**
   - Learn: guard clauses and per-currency zero-sum validation

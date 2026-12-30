@@ -9,11 +9,11 @@ public record PostedJournalTransaction(
     string IdempotencyKey,
     DateTimeOffset CreatedAt);
 
-public record JournalTransactionRequest(IReadOnlyList<JournalEntry> Entries, string? Description, string IdempotencyKey);
+public record JournalTransactionRequest(string IdempotencyKey, IReadOnlyList<JournalEntry> Entries, string? Description = null);
 
 public record JournalEntry(long AccountId, long Amount, string Currency);
 
-public record JournalTransactionError(string Message, JournalErrors ErrorType, long Amount);
+public record JournalTransactionError(string Message, JournalErrors ErrorType, long? Amount = null);
 
 public record JournalTransactionResult
 {
