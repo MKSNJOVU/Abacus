@@ -3,7 +3,7 @@ using Bogus;
 
 namespace ABACUSInfrastructure;
 
-public class AbacusDataGenerator
+public static class AbacusDataGenerator
 {
     #region StatementLine Fake Data
 
@@ -27,10 +27,7 @@ public class AbacusDataGenerator
                 new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero)));
 
     #endregion
-}
 
-public static class BankStatementGenerator
-{
     public static IReadOnlyList<BankStatementData> Generate(string accountNumber, long openingBalance, int count, int seed = 42)
     {
         DateTimeOffset start = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);

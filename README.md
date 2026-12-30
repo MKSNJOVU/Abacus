@@ -11,8 +11,9 @@ statements. An AI agent then explains each reconciliation break in plain languag
 The core is written in **C# / .NET**, with **PostgreSQL** as the system of record.
 
 > **Status: active development.** Abacus is a personal project. The engine was first
-> prototyped in Rust and is being rebuilt in C#. The roadmap below shows what is built
-> and what is planned.
+> prototyped in Rust and is being rebuilt in C#. Rust returns for the planned
+> reconciliation pipeline, where memory use matters most. The roadmap below shows what
+> is built and what is planned.
 
 ---
 
@@ -48,16 +49,16 @@ constraints:
 
 ## Roadmap
 
-| Area | Scope | Status |
-| :--- | :--- | :--- |
-| Schema | Accounts, transactions and entries in PostgreSQL; integer minor units; currency-safe foreign keys | ✅ First migration |
-| Ledger core (C#) | Transaction validation, balanced posting, append-only enforcement, derived balances | 🚧 In progress |
-| AI assistant (C#) | Agent on Microsoft Agent Framework that explains reconciliation breaks; runs on Claude or Gemini | 🚧 Phase 1 of 6 done |
-| CI | GitHub Actions: build and formatting checks | ✅ Running |
-| Testing | PostgreSQL integration tests and ledger invariant tests | 🚧 In progress |
-| Reconciliation | Demo matcher in C# on sample data (✅); full pipeline in Python with statement ingestion, break classification and bounded auto-correction (⏳) | 🚧 Partly built |
-| API and front end | ASP.NET Core API with idempotency keys; Angular client | ⏳ Planned |
-| Deployment | Azure Container Apps via GitHub Actions | ⏳ Planned |
+| Area              | Scope                                                                                                                                                                                              | Status               |
+|:------------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:---------------------|
+| Schema            | Accounts, transactions and entries in PostgreSQL; integer minor units; currency-safe foreign keys                                                                                                  | ✅ First migration   |
+| Ledger core (C#)  | Transaction validation, balanced posting, append-only enforcement, derived balances                                                                                                                | 🚧 In progress       |
+| AI assistant (C#) | Agent on Microsoft Agent Framework that explains reconciliation breaks; runs on Claude or Gemini                                                                                                   | 🚧 Phase 1 of 6 done |
+| CI                | GitHub Actions: build and formatting checks                                                                                                                                                        | ✅ Running           |
+| Testing           | PostgreSQL integration tests and ledger invariant tests                                                                                                                                            | 🚧 In progress       |
+| Reconciliation    | Demo matcher in C# on sample data (✅); full pipeline in Rust with streaming statement ingestion, matching and break classification, and bounded auto-correction posted through the C# ledger (⏳) | 🚧 Partly built      |
+| API and front end | ASP.NET Core API with idempotency keys; Angular client                                                                                                                                             | ⏳ Planned           |
+| Deployment        | Azure Container Apps via GitHub Actions                                                                                                                                                            | ⏳ Planned           |
 
 ### AI assistant phases
 
@@ -86,7 +87,7 @@ flowchart LR
         Journal["Double-Entry Journal<br/>(append-only)"]
     end
 
-    subgraph Recon["Reconciliation"]
+    subgraph Recon["Reconciliation (Rust, planned)"]
         Ingestion["Statement Ingestion"]
         Matcher["Matcher<br/>(matches vs breaks)"]
     end
@@ -118,19 +119,21 @@ flowchart LR
 ## Design Principles
 
 ### 1. Double-entry, in integer minor units
+
 Every transaction is recorded as entries that sum to zero. Amounts are stored as whole
 cents in `bigint` columns: positive for debits, negative for credits. There is no
 floating-point money anywhere. A 10.00 cash sale:
 
-| Account | amount_minor | Meaning |
-| :--- | ---: | :--- |
-| Cash | 1000 | Debit 10.00 |
-| Sales revenue | -1000 | Credit 10.00 |
+| Account       | amount | Meaning      |
+|:--------------|-------:|:-------------|
+| Cash          |   1000 | Debit 10.00  |
+| Sales revenue |  -1000 | Credit 10.00 |
 
 Balances are derived from entries rather than stored and overwritten, so any balance
 can be traced back to the transactions that produced it.
 
 ### 2. The database enforces the rules
+
 Controls live in the schema, not only in application code:
 
 - `UNIQUE` idempotency keys, so a retried request can't create a second transaction
@@ -140,20 +143,33 @@ Controls live in the schema, not only in application code:
 - Append-only enforcement and a balance check at commit (in progress)
 
 ### 3. Append-only history
+
 Mistakes are corrected with reversing entries, never by editing or deleting rows. This
 keeps a complete, defensible record of what happened and when.
 
 ### 4. Reconciliation and breaks
+
 External statements are matched against ledger entries. Anything that doesn't match is
 a **break**, classified so it can be handled: missing internally, missing externally,
 amount mismatch, timing difference or duplicate. Well-understood breaks are corrected
 with auditable adjusting entries; anything ambiguous is escalated for human review.
 
 ### 5. Rules decide, the AI explains
+
 Finding breaks is deterministic: the matcher's rules are predictable, testable and
 auditable. The agent only explains breaks the matcher has already found, citing the
 fields involved, and a person decides what to do. As the assistant grows, it will read
 through a read-only database role and every answer will be logged for audit.
+
+### 6. Large statements in bounded memory (planned)
+
+The Rust pipeline is designed to reconcile a statement of any size without loading it
+into memory: it streams the file through a reused buffer, reduces each line to a small
+fixed-size record, and matches one partition at a time. The target is a 10-million-line
+statement in under 64 MB of memory, measured against a simple C# version. That is a
+stress test, far larger than a typical bank statement. The pipeline only reports
+breaks; any correcting entry is posted through the C# ledger, so one component owns
+every write to the books.
 
 ---
 
@@ -167,7 +183,7 @@ src/
   ABACUSAssistant/    AI reconciliation assistant (Microsoft Agent Framework)
 tests/                Automated tests
 migrations/           PostgreSQL schema migrations
-reconciliation/       Python reconciliation pipeline (planned)
+reconciliation/       Rust reconciliation pipeline (planned)
 legacy/               Original Rust prototype of the engine
 docker/               Docker configuration
 scripts/              Development scripts
@@ -178,16 +194,16 @@ Documentation/        Design notes
 
 ## Tech Stack
 
-| Layer | Technology |
-| :--- | :--- |
-| Ledger core and assistant | C# · .NET 10 |
-| AI | Microsoft Agent Framework · Claude (Anthropic) · Gemini (Google) |
-| Console output | Spectre.Console |
-| Database | PostgreSQL |
-| Reconciliation pipeline | Python (planned) |
-| CI | GitHub Actions · `dotnet format` |
-| Infrastructure | Docker Compose |
-| Prototype | Rust (see `legacy/`) |
+| Layer                     | Technology                                                       |
+|:--------------------------|:-----------------------------------------------------------------|
+| Ledger core and assistant | C# · .NET 10                                                     |
+| AI                        | Microsoft Agent Framework · Claude (Anthropic) · Gemini (Google) |
+| Console output            | Spectre.Console                                                  |
+| Database                  | PostgreSQL                                                       |
+| Reconciliation pipeline   | Rust (planned)                                                   |
+| CI                        | GitHub Actions · `dotnet format`                                 |
+| Infrastructure            | Docker Compose                                                   |
+| Original engine prototype | Rust (see `legacy/`)                                             |
 
 ---
 
@@ -197,9 +213,11 @@ Documentation/        Design notes
 Google AI Studio, or both.
 
 ```bash
-# 1. Create the database and apply the schema
+# 1. Create the database and apply numbered migrations in order
 createdb abacus
-psql -d abacus -f migrations/001_init.sql
+for f in migrations/[0-9]*.sql; do
+  psql -d abacus -v ON_ERROR_STOP=1 -f "$f"
+done
 
 # 2. Store API keys with .NET user secrets (never in the repo)
 dotnet user-secrets set "Anthropic:ApiKey" "<your-key>" --project src/ABACUSAssistant

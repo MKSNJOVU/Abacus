@@ -1,18 +1,20 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-    <PropertyGroup>
-        <TargetFramework>net11.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-    </PropertyGroup>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
 
-    <ItemGroup>
-      <PackageReference Include="Bogus" Version="35.6.5" />
-    </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Bogus" Version="35.6.5"/>
+    <PackageReference Include="Dapper" Version="2.1.100"/>
+    <PackageReference Include="Npgsql" Version="11.0.0"/>
+  </ItemGroup>
 
-    <ItemGroup>
-      <ProjectReference Include="..\ABACUSInterfaces\ABACUSInterfaces.csproj" />
-      <ProjectReference Include="..\ABACUSModels\ABACUSModels.csproj" />
-    </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ABACUSInterfaces\ABACUSInterfaces.csproj"/>
+    <ProjectReference Include="..\ABACUSModels\ABACUSModels.csproj"/>
+  </ItemGroup>
 
 </Project>

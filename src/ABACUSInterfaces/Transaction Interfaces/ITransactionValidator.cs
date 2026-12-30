@@ -4,5 +4,5 @@ namespace ABACUSInterfaces.Transaction_Interfaces;
 
 public interface ITransactionValidator<T> where T : class
 {
-    Task<JournalTransactionResult<T>> PostJournalEntryAsync(IReadOnlyList<JournalEntry> entries);
+    Task<JournalTransactionResult<T>> PostJournalEntryAsync(JournalTransactionRequest request);
 }

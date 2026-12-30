@@ -26,3 +26,44 @@ jobs:
 
       - name: Test
         run: dotnet test Abacus.slnx --no-build
+
+  migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: abacus
+          POSTGRES_PASSWORD: abacus_test_password
+          POSTGRES_DB: abacus
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U abacus -d abacus"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run numbered migrations in order
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: abacus
+          PGPASSWORD: abacus_test_password
+          PGDATABASE: abacus
+        run: |
+          set -euo pipefail
+          command -v psql >/dev/null || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+          export LC_ALL=C
+          shopt -s nullglob
+          files=(migrations/[0-9]*.sql)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No numbered migration files found in migrations/"
+            exit 1
+          fi
+          for file in "${files[@]}"; do
+            echo "Applying $file..."
+            psql -v ON_ERROR_STOP=1 -f "$file"
+          done

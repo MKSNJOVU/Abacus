@@ -57,3 +57,10 @@ appsettings.*.local.json
 *.secrets.json
 !*.env.example
 !*.env.template
+
+# ==========================================
+# AI
+# ==========================================
+
+AGENTS.md
+Tasks.md
