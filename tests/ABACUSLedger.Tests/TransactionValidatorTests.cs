@@ -6,7 +6,43 @@ namespace ABACUSLedger.Tests;
 
 public sealed class TransactionValidatorTests
 {
+    private const string ValidIdempotencyKey = "idem-cash-sale-001";
+
     private readonly TransactionValidator _validator = new();
+
+    [Fact]
+    public async Task PostJournalEntryAsync_WhenCashSaleIsBalanced_ReturnsSuccess()
+    {
+        JournalTransactionRequest request = new(
+            IdempotencyKey: ValidIdempotencyKey,
+            Entries: CreateBalancedCashSaleEntries(),
+            Description: "Cash sale");
+
+        JournalTransactionResult<JournalTransactionRequest> result = await _validator.PostJournalEntryAsync(request);
+
+        Assert.True(result.IsSuccess);
+        Assert.Null(result.Error);
+        Assert.Equal(request, result.Value);
+    }
+
+    [Fact]
+    public async Task PostJournalEntryAsync_WhenMultiCurrencyTransactionBalancesPerCurrency_ReturnsSuccess()
+    {
+        IReadOnlyList<JournalEntry> entries =
+        [
+            new JournalEntry(AccountId: 1, Amount: 1_000, Currency: "USD"),
+            new JournalEntry(AccountId: 2, Amount: -1_000, Currency: "USD"),
+            new JournalEntry(AccountId: 3, Amount: 500, Currency: "EUR"),
+            new JournalEntry(AccountId: 4, Amount: -500, Currency: "EUR")
+        ];
+        JournalTransactionRequest request = new(ValidIdempotencyKey, entries, "Multi-currency sale");
+
+        JournalTransactionResult<JournalTransactionRequest> result = await _validator.PostJournalEntryAsync(request);
+
+        Assert.True(result.IsSuccess);
+        Assert.Null(result.Error);
+        Assert.Equal(request, result.Value);
+    }
 
     [Theory]
     [InlineData(null)]
@@ -15,26 +51,140 @@ public sealed class TransactionValidatorTests
     public async Task PostJournalEntryAsync_WhenIdempotencyKeyIsNullOrWhitespace_ReturnsFailure(
         string? invalidIdempotencyKey)
     {
-        // Arrange: keep everything else valid (balanced 10.00 USD sale) so we isolate the idempotency key rule.
-        IReadOnlyList<JournalEntry> validEntries =
-        [
-            new JournalEntry(AccountId: 1, Amount: 1_000, Currency: "USD"),
-            new JournalEntry(AccountId: 2, Amount: -1_000, Currency: "USD")
-        ];
-
         JournalTransactionRequest request = new(
             IdempotencyKey: invalidIdempotencyKey!,
-            Entries: validEntries,
+            Entries: CreateBalancedCashSaleEntries(),
             Description: "Cash sale");
 
-        // Act
         JournalTransactionResult<JournalTransactionRequest> result = await _validator.PostJournalEntryAsync(request);
 
-        // Assert
         Assert.False(result.IsSuccess);
         Assert.Null(result.Value);
         Assert.NotNull(result.Error);
         Assert.Equal(JournalErrors.UnauthorisedTransaction, result.Error.ErrorType);
         Assert.Contains("idempotency key", result.Error.Message, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public async Task PostJournalEntryAsync_WhenEntriesIsEmpty_ReturnsFailure()
+    {
+        JournalTransactionRequest request = new(ValidIdempotencyKey, [], "Empty transaction");
+
+        JournalTransactionResult<JournalTransactionRequest> result = await _validator.PostJournalEntryAsync(request);
+
+        Assert.False(result.IsSuccess);
+        Assert.Null(result.Value);
+        Assert.NotNull(result.Error);
+        Assert.Equal(JournalErrors.UnauthorisedTransaction, result.Error.ErrorType);
+        Assert.Contains("more than one entry", result.Error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task PostJournalEntryAsync_WhenEntriesHasOnlyOneEntry_ReturnsFailure()
+    {
+        IReadOnlyList<JournalEntry> singleEntry =
+        [
+            new JournalEntry(AccountId: 1, Amount: 1_000, Currency: "USD")
+        ];
+        JournalTransactionRequest request = new(ValidIdempotencyKey, singleEntry, "Single entry");
+
+        JournalTransactionResult<JournalTransactionRequest> result = await _validator.PostJournalEntryAsync(request);
+
+        Assert.False(result.IsSuccess);
+        Assert.Null(result.Value);
+        Assert.NotNull(result.Error);
+        Assert.Equal(JournalErrors.UnauthorisedTransaction, result.Error.ErrorType);
+        Assert.Contains("more than one entry", result.Error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task PostJournalEntryAsync_WhenAnEntryHasZeroAmount_ReturnsFailure()
+    {
+        IReadOnlyList<JournalEntry> entriesWithZeroAmount =
+        [
+            new JournalEntry(AccountId: 1, Amount: 1_000, Currency: "USD"),
+            new JournalEntry(AccountId: 2, Amount: -1_000, Currency: "USD"),
+            new JournalEntry(AccountId: 3, Amount: 0, Currency: "USD")
+        ];
+        JournalTransactionRequest request = new(ValidIdempotencyKey, entriesWithZeroAmount, "Zero amount entry");
+
+        JournalTransactionResult<JournalTransactionRequest> result = await _validator.PostJournalEntryAsync(request);
+
+        Assert.False(result.IsSuccess);
+        Assert.Null(result.Value);
+        Assert.NotNull(result.Error);
+        Assert.Equal(JournalErrors.UnauthorisedTransaction, result.Error.ErrorType);
+        Assert.Contains("amounts are invalid", result.Error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("US")]
+    [InlineData("USDD")]
+    [InlineData("usd")]
+    [InlineData("US1")]
+    [InlineData("US$")]
+    public async Task PostJournalEntryAsync_WhenCurrencyCodeIsInvalid_ReturnsFailure(string? invalidCurrency)
+    {
+        IReadOnlyList<JournalEntry> entries =
+        [
+            new JournalEntry(AccountId: 1, Amount: 1_000, Currency: invalidCurrency!),
+            new JournalEntry(AccountId: 2, Amount: -1_000, Currency: invalidCurrency!)
+        ];
+        JournalTransactionRequest request = new(ValidIdempotencyKey, entries, "Invalid currency");
+
+        JournalTransactionResult<JournalTransactionRequest> result = await _validator.PostJournalEntryAsync(request);
+
+        Assert.False(result.IsSuccess);
+        Assert.Null(result.Value);
+        Assert.NotNull(result.Error);
+        Assert.Equal(JournalErrors.UnauthorisedTransaction, result.Error.ErrorType);
+        Assert.Contains("valid currency", result.Error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task PostJournalEntryAsync_WhenEntriesDoNotBalance_ReturnsTransactionImbalance()
+    {
+        IReadOnlyList<JournalEntry> unbalancedEntries =
+        [
+            new JournalEntry(AccountId: 1, Amount: 1_000, Currency: "USD"),
+            new JournalEntry(AccountId: 2, Amount: -750, Currency: "USD")
+        ];
+        JournalTransactionRequest request = new(ValidIdempotencyKey, unbalancedEntries, "Unbalanced sale");
+
+        JournalTransactionResult<JournalTransactionRequest> result = await _validator.PostJournalEntryAsync(request);
+
+        Assert.False(result.IsSuccess);
+        Assert.Null(result.Value);
+        Assert.NotNull(result.Error);
+        Assert.Equal(JournalErrors.TransactionImbalance, result.Error.ErrorType);
+        Assert.Equal(250L, result.Error.Amount);
+    }
+
+    [Fact]
+    public async Task PostJournalEntryAsync_WhenOverallSumIsZeroButCurrenciesDoNotBalance_ReturnsTransactionImbalance()
+    {
+        // Combined sum is 0, but USD (+1000) and EUR (-1000) must each balance independently.
+        IReadOnlyList<JournalEntry> crossCurrencyEntries =
+        [
+            new JournalEntry(AccountId: 1, Amount: 1_000, Currency: "USD"),
+            new JournalEntry(AccountId: 2, Amount: -1_000, Currency: "EUR")
+        ];
+        JournalTransactionRequest request = new(ValidIdempotencyKey, crossCurrencyEntries, "Cross-currency mismatch");
+
+        JournalTransactionResult<JournalTransactionRequest> result = await _validator.PostJournalEntryAsync(request);
+
+        Assert.False(result.IsSuccess);
+        Assert.Null(result.Value);
+        Assert.NotNull(result.Error);
+        Assert.Equal(JournalErrors.TransactionImbalance, result.Error.ErrorType);
+        Assert.Equal(1_000L, result.Error.Amount);
+    }
+
+    private static IReadOnlyList<JournalEntry> CreateBalancedCashSaleEntries() =>
+    [
+        new JournalEntry(AccountId: 1, Amount: 1_000, Currency: "USD"),
+        new JournalEntry(AccountId: 2, Amount: -1_000, Currency: "USD")
+    ];
 }

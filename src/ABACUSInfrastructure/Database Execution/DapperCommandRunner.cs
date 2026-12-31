@@ -2,12 +2,8 @@ using System.Data;
 using System.Data.Common;
 using Dapper;
 
-namespace ABACUSInfrastructure.Database;
+namespace ABACUSInfrastructure.Database_Execution;
 
-/// <summary>
-/// Centralizes Dapper <see cref="CommandDefinition"/> construction and result materialization
-/// so standalone and transactional execution share identical cancellation, timeout, and validation behavior.
-/// </summary>
 internal static class DapperCommandRunner
 {
     internal static async Task<IReadOnlyList<T>> QueryAsync<T>(

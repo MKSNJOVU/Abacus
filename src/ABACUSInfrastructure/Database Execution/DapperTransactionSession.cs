@@ -1,15 +1,11 @@
 using System.Data;
 using System.Data.Common;
 using System.Runtime.CompilerServices;
-using ABACUSInterfaces.Database;
+using ABACUSInterfaces.Database_Interfaces;
 using Dapper;
 
-namespace ABACUSInfrastructure.Database;
+namespace ABACUSInfrastructure.Database_Execution;
 
-/// <summary>
-/// A query session bound to an active <see cref="DbConnection"/> and <see cref="DbTransaction"/>.
-/// Marked completed when the owning transaction scope exits so captured references fail fast.
-/// </summary>
 internal sealed class DapperTransactionSession : IDbQuerySession
 {
     private readonly DbConnection _connection;

@@ -10,14 +10,9 @@ Roadmap details live in `AGENTS.md`. Only the current feature (`L2`) and the nex
 - [x] **L1.2 Add an append-only trigger on `transactions` and `entries`**
 - [x] **L2.1 Align the entry record with `entries` and signed-money rules**
 - [x] **L2.2 Align the transaction record with `transactions`**
+- [x] **L2.3 Update `TransactionValidator` to enforce all transaction rules**
 
 ## Now: L2 Post a transaction (target Jan 20)
-
-- [ ] **L2.3 Update `TransactionValidator` to enforce all transaction rules**
-  - Learn: guard clauses and per-currency zero-sum validation
-  - Files: `src/ABACUSLedger/`, `tests/ABACUSLedger.Tests/`
-  - Done when: unit tests prove the validator rejects 0 or 1 entries, zero-amount entries, invalid currency codes, missing idempotency keys, and per-currency imbalances, while accepting a 10.00 cash sale (`+1000` / `-1000` USD)
-  - Think about: why must a multi-currency transaction sum to zero for each currency separately rather than across all entries combined?
 
 - [ ] **L2.4 Post a transaction and its entries in one database transaction**
   - Learn: `NpgsqlConnection`, `NpgsqlTransaction`, parameterized SQL, and commit/rollback

@@ -1,26 +1,13 @@
 using System.Data;
 using System.Data.Common;
 using System.Runtime.CompilerServices;
-using ABACUSInterfaces.Database;
+using ABACUSInterfaces.Database_Interfaces;
 using Dapper;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace ABACUSInfrastructure.Database;
+namespace ABACUSInfrastructure.Database_Execution;
 
-/// <summary>
-/// Dapper-backed <see cref="IDbQueryExecutor"/> built on <see cref="DbDataSource"/> (such as <see cref="Npgsql.NpgsqlDataSource"/>).
-/// </summary>
-/// <remarks>
-/// <para>
-/// This service is thread-safe, holds no per-request mutable state, and is intended to be registered as a singleton.
-/// It does not dispose the injected <see cref="DbDataSource"/>; the caller or DI container owns the data source lifetime.
-/// </para>
-/// <para>
-/// Switching between test, development, production, or read-only databases requires only supplying a different
-/// <see cref="DbDataSource"/> (or connection string during DI registration).
-/// </para>
-/// </remarks>
 public sealed class DapperQueryExecutor : IDbQueryExecutor
 {
     private static readonly Action<ILogger, Exception?> _logRollbackFailed =
@@ -35,20 +22,10 @@ public sealed class DapperQueryExecutor : IDbQueryExecutor
 
     static DapperQueryExecutor()
     {
-        // PostgreSQL columns use snake_case (e.g., account_id, idempotency_key) while C# records use PascalCase.
-        // Note: Dapper caches type maps on first query, so configuring this once here ensures consistency
-        // both under DI and when instantiated directly in integration tests.
+        // Maps PostgreSQL snake_case columns to PascalCase C# members; must run before the first query.
         DefaultTypeMap.MatchNamesWithUnderscores = true;
     }
 
-    /// <summary>
-    /// Creates a new <see cref="DapperQueryExecutor"/> backed by the given <paramref name="dataSource"/>.
-    /// </summary>
-    /// <param name="dataSource">The pooled data source (for example <see cref="Npgsql.NpgsqlDataSource"/>).</param>
-    /// <param name="logger">Optional logger for operational diagnostics such as rollback failures.</param>
-    /// <param name="defaultCommandTimeoutSeconds">
-    /// Optional per-command timeout in seconds. When <see langword="null"/>, the data source's default timeout applies.
-    /// </param>
     public DapperQueryExecutor(
         DbDataSource dataSource,
         ILogger<DapperQueryExecutor>? logger = null,
@@ -306,8 +283,7 @@ public sealed class DapperQueryExecutor : IDbQueryExecutor
 
     private async Task TryRollbackAsync(DbTransaction transaction)
     {
-        // When a deferred PostgreSQL constraint trigger fails during CommitAsync, PostgreSQL has already
-        // aborted the transaction and Npgsql clears transaction.Connection. Never mask the original exception.
+        // Deferred PostgreSQL trigger failures abort on commit and clear Connection; keep the original error.
         if (transaction.Connection is null)
         {
             return;
@@ -315,8 +291,7 @@ public sealed class DapperQueryExecutor : IDbQueryExecutor
 
         try
         {
-            // Always pass CancellationToken.None so a caller-cancelled operation still rolls back cleanly
-            // before returning the connection to the pool.
+            // Ignore caller cancellation so rollback still cleans up the pooled connection.
             await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception rollbackException)

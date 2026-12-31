@@ -1,21 +1,14 @@
 using System.Data.Common;
-using ABACUSInterfaces.Database;
+using ABACUSInterfaces.Database_Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 
-namespace ABACUSInfrastructure.Database;
+namespace ABACUSInfrastructure.Database_Execution;
 
-/// <summary>
-/// Dependency injection registration helpers for the PostgreSQL + Dapper query executor.
-/// </summary>
 public static class DatabaseServiceCollectionExtensions
 {
-    /// <summary>
-    /// Registers an <see cref="NpgsqlDataSource"/> together with <see cref="IDbQueryExecutor"/> and
-    /// <see cref="IDbQuerySession"/> as singletons for the given PostgreSQL connection string.
-    /// </summary>
     public static IServiceCollection AddAbacusDatabase(
         this IServiceCollection services,
         string connectionString,
@@ -47,10 +40,6 @@ public static class DatabaseServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>
-    /// Registers a keyed <see cref="NpgsqlDataSource"/> together with keyed <see cref="IDbQueryExecutor"/> and
-    /// <see cref="IDbQuerySession"/> singletons (for example, a separate read-only PostgreSQL role or secondary database).
-    /// </summary>
     public static IServiceCollection AddKeyedAbacusDatabase(
         this IServiceCollection services,
         object serviceKey,
