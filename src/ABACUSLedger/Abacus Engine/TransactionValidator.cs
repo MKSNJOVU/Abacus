@@ -14,33 +14,30 @@ public class TransactionValidator : ITransactionValidator<JournalTransactionRequ
 
     #region Methods
 
-    public Task<JournalTransactionResult<JournalTransactionRequest>> PostJournalEntryAsync(JournalTransactionRequest entries)
+    public JournalTransactionResult<JournalTransactionRequest> ValidateEntries(JournalTransactionRequest request)
     {
-        return Task.FromResult(ValidateEntries(entries));
-    }
+        if (request.Entries is null)
+        {
+            return new JournalTransactionError($"Journal entries cannot be null for {request.Description}",
+                JournalErrors.InvalidRequest);
+        }
 
-    #endregion
-
-    #region Private Helpers
-
-    private JournalTransactionResult<JournalTransactionRequest> ValidateEntries(JournalTransactionRequest request)
-    {
         if (!HasMultipleEntries(request.Entries))
         {
             return new JournalTransactionError($"Transaction does not contain more than one entry for {request.Description}",
-                JournalErrors.UnauthorisedTransaction);
+                JournalErrors.InvalidRequest);
         }
 
         if (string.IsNullOrWhiteSpace(request.IdempotencyKey))
         {
             return new JournalTransactionError($"Transaction does not contain an idempotency key for {request.Description}",
-                JournalErrors.UnauthorisedTransaction);
+                JournalErrors.InvalidRequest);
         }
 
         if (!IsValidPerEntryAmount(request.Entries))
         {
             return new JournalTransactionError($"Transaction entry amounts are invalid for {request.Description}",
-                JournalErrors.UnauthorisedTransaction);
+                JournalErrors.InvalidRequest);
         }
 
         foreach (JournalEntry entry in request.Entries)
@@ -48,27 +45,40 @@ public class TransactionValidator : ITransactionValidator<JournalTransactionRequ
             if (!IsValidCurrency(entry.Currency))
             {
                 return new JournalTransactionError($"Transaction does not use a valid currency {entry.Currency}",
-                    JournalErrors.UnauthorisedTransaction);
+                    JournalErrors.InvalidRequest);
             }
         }
 
         (long Amount, bool IsBalanced) transactionCheck = IsBalancedTransaction(request.Entries);
 
+
         if (!transactionCheck.IsBalanced)
         {
-            return new JournalTransactionError($"Transaction does not balance by {transactionCheck.Amount}",
+            return new JournalTransactionError(
+                $"Transaction does not balance by {transactionCheck.Amount} for {request.Entries.Select(entry => entry.Currency)}",
                 JournalErrors.TransactionImbalance,
                 transactionCheck.Amount);
         }
 
+        if (transactionCheck.Amount >= long.MaxValue)
+            return new JournalTransactionError($"Transaction amount is too large: ${transactionCheck.Amount}",
+                JournalErrors.IncalculableAmount,
+                transactionCheck.Amount);
+
+
         return request;
     }
+
+    #endregion
+
+    #region Private Helpers
 
     private static bool HasMultipleEntries(IReadOnlyList<JournalEntry>? entries) => entries is { Count: > 1 };
 
     private static bool IsValidCurrency(string? currency) => currency is { Length: 3 } && currency.All(char.IsAsciiLetterUpper);
 
-    private static bool IsValidPerEntryAmount(IReadOnlyList<JournalEntry> entries) => entries.All(entry => entry.Amount != 0);
+    private static bool IsValidPerEntryAmount(IReadOnlyList<JournalEntry> entries) =>
+        entries.All(entry => entry.Amount != 0 && entry.Amount < long.MaxValue);
 
     private static (long Amount, bool IsBalanced) IsBalancedTransaction(IReadOnlyList<JournalEntry> entries)
     {

@@ -5,4 +5,6 @@ public enum JournalErrors
     TransactionImbalance,
     AccountNotFound,
     UnauthorisedTransaction,
+    InvalidRequest,
+    IncalculableAmount,
 }
